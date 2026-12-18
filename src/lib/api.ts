@@ -1,8 +1,4 @@
-import {
-  API_BASE,
-  resolveApiKey,
-  resolveDefaultRole,
-} from "@/lib/apiConfig";
+import { API_BASE, resolveApiKey } from "@/lib/apiConfig";
 
 /** Shapes aligned with rotisserie-backend/contract.md */
 export type Item = {
@@ -120,11 +116,6 @@ export type SalesReport = {
 
 const API_KEY = resolveApiKey();
 
-function roleHeader(): string {
-  if (typeof window === "undefined") return resolveDefaultRole();
-  return localStorage.getItem("rotisserie_role") || resolveDefaultRole();
-}
-
 function bearerToken(): string | null {
   if (typeof window !== "undefined") {
     const fromStorage = localStorage.getItem("rotisserie_token");
@@ -137,16 +128,9 @@ function bearerToken(): string | null {
 async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
   headers.set("Content-Type", "application/json");
-  // Auth on: Bearer JWT required; X-Role used when JWT claims are absent.
-  headers.set("X-Role", roleHeader());
   if (API_KEY) headers.set("x-api-key", API_KEY);
   const token = bearerToken();
-  if (token) {
-    headers.set("Authorization", `Bearer ${token}`);
-  } else {
-    // Non-empty Bearer required by API when auth is enabled (with X-Role fallback).
-    headers.set("Authorization", "Bearer staff");
-  }
+  if (token) headers.set("Authorization", `Bearer ${token}`);
 
   const res = await fetch(`${API_BASE}${path}`, { ...init, headers });
   // Contract: 204 = success with no JSON body (DELETE item, empty claim).

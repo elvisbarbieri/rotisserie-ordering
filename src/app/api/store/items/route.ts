@@ -15,11 +15,10 @@ export async function GET() {
 
     if (items.length === 0) {
       for (const seed of SEED_ITEMS) {
-        await backendFetch(
-          "/items",
-          { method: "POST", body: JSON.stringify(seed) },
-          "ADMIN"
-        );
+        await backendFetch("/items", {
+          method: "POST",
+          body: JSON.stringify(seed),
+        });
       }
       res = await backendFetch("/items?available=true");
       data = await res.json();

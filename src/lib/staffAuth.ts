@@ -88,13 +88,7 @@ export async function staffSession(
   token: string
 ): Promise<{ username: string; role: string }> {
   const res = await fetch(`${API_BASE}/auth/session`, {
-    headers: apiHeaders({
-      Authorization: `Bearer ${token}`,
-      "X-Role":
-        (typeof window !== "undefined" &&
-          localStorage.getItem(ROLE_KEY)) ||
-        resolveDefaultRole(),
-    }),
+    headers: apiHeaders({ Authorization: `Bearer ${token}` }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {

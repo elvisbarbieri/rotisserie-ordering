@@ -3,14 +3,10 @@
  * Base must be `{host}/v1` — never `/api/store` (that prefix is Next-only).
  *
  * With auth enabled, API Gateway expects:
- *   x-api-key + Authorization: Bearer <jwt> + X-Role
+ *   x-api-key + Authorization: Bearer <token from /auth/login>
+ * The role comes from the signed token; X-Role is ignored by the API.
  */
-import {
-  API_BASE,
-  extractToken,
-  resolveApiKey,
-  resolveDefaultRole,
-} from "@/lib/apiConfig";
+import { API_BASE, extractToken, resolveApiKey } from "@/lib/apiConfig";
 
 const API_KEY = resolveApiKey();
 
@@ -46,9 +42,15 @@ function formatBackendCurl(
 
 async function loginForBearer(): Promise<string | null> {
   const username =
-    process.env.API_USERNAME || process.env.STAFF_USERNAME || "admin";
+    process.env.STOREFRONT_USERNAME ||
+    process.env.API_USERNAME ||
+    process.env.STAFF_USERNAME ||
+    "storefront";
   const password =
-    process.env.API_PASSWORD || process.env.STAFF_PASSWORD || "admin321";
+    process.env.STOREFRONT_PASSWORD ||
+    process.env.API_PASSWORD ||
+    process.env.STAFF_PASSWORD ||
+    "";
 
   const headers: HeadersInit = { "Content-Type": "application/json" };
   if (API_KEY) headers["x-api-key"] = API_KEY;
@@ -79,7 +81,6 @@ async function loginForBearer(): Promise<string | null> {
  * Resolve Authorization Bearer for server → API calls.
  * 1) API_BEARER_TOKEN env
  * 2) login with API_USERNAME / API_PASSWORD
- * 3) fallback non-empty Bearer (API accepts Bearer + X-Role when JWT claims are absent)
  */
 async function resolveBearerToken(): Promise<string> {
   const fromEnv = process.env.API_BEARER_TOKEN?.trim();
@@ -98,17 +99,15 @@ async function resolveBearerToken(): Promise<string> {
     return fromLogin;
   }
 
-  return process.env.API_BEARER_FALLBACK?.trim() || "staff";
+  throw new Error("Backend login failed — check API_USERNAME / API_PASSWORD");
 }
 
 export async function backendFetch(
   path: string,
-  init: RequestInit = {},
-  role = "CASHIER"
+  init: RequestInit = {}
 ): Promise<Response> {
   const headers = new Headers(init.headers);
   headers.set("Content-Type", "application/json");
-  headers.set("X-Role", role || resolveDefaultRole());
   if (API_KEY) headers.set("x-api-key", API_KEY);
 
   const bearer = await resolveBearerToken();
