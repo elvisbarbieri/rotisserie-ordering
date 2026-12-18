@@ -6,6 +6,7 @@ frontend:
         - npm ci
     build:
       commands:
+        - env | grep -E '^(API_BASE_URL|API_KEY|STOREFRONT_USERNAME|STOREFRONT_PASSWORD|LOG_BACKEND_CURL)=' >> .env.production
         - npm run build
   artifacts:
     baseDirectory: .next
